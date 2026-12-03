@@ -1,0 +1,9 @@
+# CI fetch artifacts (declared in package-mods.yml) - never commit or scan these
+runtime-ref/
+tmp-flowseal/
+zapret-zen-src/
+
+# Local build/venv cruft
+venv/
+__pycache__/
+*.pyc

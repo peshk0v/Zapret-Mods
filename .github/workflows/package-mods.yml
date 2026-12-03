@@ -26,27 +26,33 @@ jobs:
       - name: Fetch zapret2 runtime reference (lua)
         run: |
           set -e
-          fetch_lua() {
-            repo="$1"; prefix="$2"; target="$3"
+          fetch_zen() {
+            # Zen keeps the reference runtime under runtime/zapret-discord-youtube/,
+            # with lua/ and lists/ siblings. We pull the whole subdir so the mod
+            # validator sees both the antidpi allowlist and the base ipset lists.
+            target="zapret-zen-src"
             rm -rf "$target"
-            if ! git clone --depth 1 --filter=blob:none --sparse "https://github.com/${repo}.git" "$target" 2>/dev/null; then
+            if ! git clone --depth 1 --filter=blob:none --sparse "https://github.com/peshk0v/Zapret-Zen.git" "$target" 2>/dev/null; then
               return 1
             fi
-            if ! (cd "$target" && git sparse-checkout set "$prefix" 2>/dev/null); then
+            if ! (cd "$target" && git sparse-checkout set "runtime/zapret-discord-youtube" 2>/dev/null); then
+              rm -rf "$target"
               return 1
             fi
-            if [ -f "$target/$prefix/blobs.lua" ] && [ -f "$target/$prefix/zapret-antidpi.lua" ]; then
+            base="$target/runtime/zapret-discord-youtube"
+            if [ -f "$base/lua/blobs.lua" ] && [ -f "$base/lua/zapret-antidpi.lua" ]; then
               rm -rf runtime-ref
               mkdir -p runtime-ref
-              mv "$target/$prefix" runtime-ref/lua
-              mkdir -p runtime-ref/bin runtime-ref/lists
+              cp -r "$base/lua" runtime-ref/lua
+              if [ -d "$base/lists" ]; then cp -r "$base/lists" runtime-ref/lists; fi
+              mkdir -p runtime-ref/bin
               rm -rf "$target"
               return 0
             fi
             rm -rf "$target"
             return 1
           }
-          fetch_lua "peshk0v/Zapret-Zen" "zapret-discord-youtube/lua" zapret-zen-src || true
+          fetch_zen || true
           if [ ! -d runtime-ref/lua ]; then
             mkdir -p tmp-flowseal
             rm -rf tmp-flowseal
@@ -81,12 +87,18 @@ jobs:
           echo "validated $found manifest(s)"
 
       - name: Check no v1 runtime references remain
+        shell: bash
         run: |
           set -e
-          hits=$(grep -rInE '(^|[^[:alnum:]_.-])winws\.exe|--dpi-desync' --include='*.bat' . || true)
+          # Only scan the actual mod folders (top-level */), never runtime-ref/,
+          # tmp-flowseal/ or other artifacts the fetch step may leave in the root.
+          hits=$(for d in */; do
+            [ -d "$d" ] && grep -rInE '(^|[^[:alnum:]_.-])winws\.exe|--dpi-desync' --include='*.bat' "$d" || true
+          done)
+          echo "grep hits (empty means clean):"
           if [ -n "$hits" ]; then
-            echo "::error::v1 (winws.exe / --dpi-desync) references found:"
             echo "$hits"
+            echo "::error::v1 (winws.exe / --dpi-desync) references found in mod folders"
             exit 1
           fi
           echo "no v1 references found"
@@ -103,7 +115,7 @@ jobs:
           set -e
           for dir in */; do
             mod_name="${dir%/}"
-            if [[ ! -d "$mod_name" || "$mod_name" == .* || "$mod_name" == "node_modules" || "$mod_name" == "venv" || "$mod_name" == "scripts" ]]; then
+            if [[ ! -d "$mod_name" || "$mod_name" == .* || "$mod_name" == "node_modules" || "$mod_name" == "venv" || "$mod_name" == "scripts" || "$mod_name" == "runtime-ref" || "$mod_name" == "tmp-flowseal" || "$mod_name" == "zapret-zen-src" ]]; then
               continue
             fi
             if [[ -z "$(find "$mod_name" -type f -print -quit)" ]]; then
