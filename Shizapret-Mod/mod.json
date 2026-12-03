@@ -1,5 +1,7 @@
 {
-  "schema": "zapret-zen-mod-v1",
+  "schema": "zapret-zen-mod-v2",
+  "core": "zapret2",
+  "min_app_version": "2.0.0",
   "id": "shizapret_mod_hub-20260818130000",
   "name": "SHIZAPRET MOD",
   "description": "Расширенный обход блокировок РКН",
@@ -7,5 +9,8 @@
   "version": "2.1.9",
   "source_url": "https://github.com/peshk0v/Zapret-Mods",
   "source_type": "zapret_bundle",
-  "emoji": "⚡"
+  "emoji": "⚡",
+  "settings": {
+    "youtube_ws_mode": "ws-disorder"
+  }
 }

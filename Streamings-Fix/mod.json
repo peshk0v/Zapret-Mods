@@ -1,5 +1,7 @@
 {
-  "schema": "zapret-zen-mod-v1",
+  "schema": "zapret-zen-mod-v2",
+  "core": "zapret2",
+  "min_app_version": "2.0.0",
   "id": "sc-fix_hub-20260818130000",
   "name": "Spotify & SoundCloud",
   "description": "Обход блокировки SoundCloud и Spotify",

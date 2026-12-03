@@ -1,5 +1,7 @@
 {
-  "schema": "zapret-zen-mod-v1",
+  "schema": "zapret-zen-mod-v2",
+  "core": "zapret2",
+  "min_app_version": "2.0.0",
   "id": "fortnite",
   "name": "Fortnite",
   "description": "Обход блокировок Fortnite, Epic Games Store, лаунчера и сервисов Epic",
@@ -12,7 +14,8 @@
   "isolated_profile": true,
   "settings": {
     "ipset_mode": "any",
-    "game_mode": "tcpudp"
+    "game_mode": "tcpudp",
+    "youtube_ws_mode": "ws-disorder"
   },
   "welcome": "# Fortnite Mod\n\nДля работы мода создан изолированный профиль **Fortnite**.\n\nПри первом входе в профиль автоматически будет запущена проверка стратегий.\nВыберите профиль в списке профилей на главной странице."
 }

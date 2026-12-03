@@ -1,47 +1,127 @@
-:: general (EXP) (from Flowseal/zapret-discord-youtube) + added hosts from general (Dronatar) (by Dronatar)
-
+@echo off
+chcp 65001 > nul
+:: 65001 - UTF-8
+::
+:: SHIZAPRET MOD
+::
 :: https://github.com/Flowseal/zapret-discord-youtube
 :: https://github.com/Flowseal/zapret-discord-youtube/discussions/3279
 :: https://github.com/bol-van/rulist
+:: based on general (EXP) + Dronatar hosts, multisplit with stun2 pattern
 
-@echo off
-title %~n0
 cd /d "%~dp0"
+call service.bat status_zapret
+call service.bat check_updates
+call service.bat load_game_filter
+call service.bat load_youtube_ws
+call service.bat load_user_lists
+echo:
 
 set "BIN=%~dp0bin\"
 set "LISTS=%~dp0lists\"
-
-call service.bat status_zapret
-call service.bat load_game_filter
-
-if not exist "%BIN%cygwin1.dll" call service.bat bin
-if not exist "%LISTS%list-general.txt" call service.bat list
-if not exist "%LISTS%ipset-all.txt" call service.bat ips
-
-call service.bat check_updates
-call service.bat load_user_lists
-
-cls
-chcp 65001 >nul
-:: 65001 - UTF-8
-
+set "LUA=%~dp0lua\"
 cd /d %BIN%
-start "%~n0" /min "%BIN%winws.exe" --wf-tcp=80,443,2053,2083,2087,2096,8443,%GameFilterTCP% --wf-udp=443,19294-19344,50000-50100,%GameFilterUDP% ^
 
---comment QUIC --filter-l7=quic --hostlist="%LISTS%list-general.txt" --hostlist="%LISTS%list-general-user.txt" --hostlist-exclude="%LISTS%list-exclude.txt" --hostlist-exclude="%LISTS%list-exclude-user.txt" --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic="%BIN%quic_initial_www_google_com.bin" --new ^
+start "zapret: %~n0" /min "%BIN%winws2.exe" --wf-tcp-out=80,443,2053,2083,2087,2096,8443,%GameFilterTCP% --wf-udp-out=443,19294-19344,50000-50100,%GameFilterUDP% %YoutubeWSOptions% ^
 
---comment Discord Voice --filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun,unknown --dpi-desync=fake --dpi-desync-fake-discord="%BIN%quic_initial_www_google_com.bin" --dpi-desync-fake-discord="%BIN%ACTIVE_DISCORD_UDP.bin" --dpi-desync-fake-stun="%BIN%ACTIVE_DISCORD_UDP.bin" --dpi-desync-fake-unknown-udp="%BIN%quic_initial_www_google_com.bin" --dpi-desync-fake-unknown-udp="%BIN%ACTIVE_DISCORD_UDP.bin" --dpi-desync-repeats=4 --new ^
+--lua-init=@"%LUA%blobs.lua" ^
+--lua-init=@"%LUA%zapret-lib.lua" ^
+--lua-init=@"%LUA%zapret-antidpi.lua" ^
 
---comment Discord --filter-tcp=2053,2083,2087,2096,8443 --hostlist-domains=discord.media --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern="%BIN%tls_clienthello_www_google_com.bin" --dpi-desync-fake-tls="%BIN%tls_clienthello_www_google_com.bin" --new ^
+--template=i ^
+--ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" ^
+--new ^
 
---comment YouTube --filter-tcp=443 --hostlist="%LISTS%list-google.txt" --ip-id=zero --dpi-desync=hostfakesplit --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com --new ^
+--template=h ^
+--hostlist-exclude="%LISTS%list-exclude.txt" --hostlist-exclude="%LISTS%list-exclude-user.txt" ^
+--import=i ^
+--new ^
 
---comment List+extra domains (TCP 80, 443) --filter-tcp=80,443 --hostlist="%LISTS%list-general.txt" --hostlist="%LISTS%list-general-user.txt" --hostlist-exclude="%LISTS%list-exclude.txt" --hostlist-exclude="%LISTS%list-exclude-user.txt" --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --hostlist-domains=adguard.com,amazon.com,amazonaws.com,anydesk.my.site.com,awsapps.com,awsstatic.com,cloudflare-gateway.com,cloudflare.com,cloudflare.dev,cloudfront.net,cobalt.tools,essential.gg,forgecdn.net,github-api.arkoselabs.com,githubstatus.com,imagedelivery.net,itch.io,itch.zone,klipy.com,malw.link,mega.co.nz,minecraftforge.net,modrinth.com,neoforged.net,nexus-cdn.com,nexusmods.com,ntc.party,githubusercontent.com,prostovpn.org,quora.com,roskomsvoboda.org,sndcdn.com,soundcloud.cloud,soundcloud.com,speedtest.net,tampermonkey.net,tesera.io,totalcommander.ch,totallyacdn.com,uploads.ungrounded.net,whatsapp.com,whatsapp.net,whiskergalaxy.com,windscribe.com,windscribe.net,wireguard.com --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=480 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=4 --dpi-desync-split-seqovl-pattern="%BIN%stun2.bin" --dpi-desync-fake-tls="%BIN%tls_clienthello_max_ru.bin" --dpi-desync-fake-http="%BIN%tls_clienthello_max_ru.bin" --new ^
-
---comment ipset (UDP 443) --filter-udp=443 --ipset="%LISTS%ipset-all.txt" --hostlist-exclude="%LISTS%list-exclude.txt" --hostlist-exclude="%LISTS%list-exclude-user.txt" --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic="%BIN%quic_initial_www_google_com.bin" --new ^
-
---comment ipset (TCP 80, 443, 8443) --filter-tcp=80,443,8443 --ipset="%LISTS%ipset-all.txt" --hostlist-exclude="%LISTS%list-exclude.txt" --hostlist-exclude="%LISTS%list-exclude-user.txt" --hostlist-exclude-domains=fonts.googleapis.com --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=480 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=4 --dpi-desync-split-seqovl-pattern="%BIN%stun2.bin" --dpi-desync-fake-tls="%BIN%tls_clienthello_max_ru.bin" --dpi-desync-fake-http="%BIN%tls_clienthello_max_ru.bin" --new ^
-
---comment Game Filter (TCP) --filter-tcp=%GameFilterTCP% --ipset="%LISTS%ipset-all.txt" --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-seqovl=664 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern="%BIN%tls_clienthello_max_ru.bin" --dpi-desync-fake-tls="%BIN%stun2.bin" --dpi-desync-fake-tls="%BIN%tls_clienthello_max_ru.bin" --dpi-desync-fake-http="%BIN%tls_clienthello_max_ru.bin" --new ^
-
---comment Game Filter (UDP) --filter-udp=%GameFilterUDP% --ipset="%LISTS%ipset-all.txt" --ipset-exclude="%LISTS%ipset-exclude.txt" --ipset-exclude="%LISTS%ipset-exclude-user.txt" --dpi-desync=fake --dpi-desync-repeats=5 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp="%BIN%quic_initial_4pda.to.bin" --dpi-desync-fake-unknown-udp="%BIN%ACTIVE_GAME_UDP.bin" --dpi-desync-cutoff=n4
+%YoutubeWSProfile% ^
+--name="Quic" ^
+--filter-l7=quic ^
+--hostlist="%LISTS%list-general.txt" ^
+--hostlist="%LISTS%list-general-user.txt" ^
+--import=h ^
+--payload=quic_initial ^
+--lua-desync=fake:blob=quic_google:repeats=11 ^
+--new ^
+--name="Discord Voice" ^
+--filter-udp=19294-19344,50000-50100 ^
+--filter-l7=discord,stun ^
+--import=i ^
+--payload=discord_ip_discovery,stun ^
+--lua-desync=fake:blob=quic_google:repeats=4 ^
+--lua-desync=fake:blob=ACTIVE_DISCORD:repeats=4 ^
+--new ^
+--name="Discord" ^
+--filter-tcp=2053,2083,2087,2096,8443 ^
+--hostlist-domains=discord.media ^
+--import=h ^
+--payload=tls_client_hello ^
+--lua-desync=fake:blob=tls_google:tcp_ts=-600000:repeats=8 ^
+--lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_google ^
+--new ^
+--name="YouTube" ^
+--filter-tcp=443 ^
+--hostlist="%LISTS%list-google.txt" ^
+--import=h ^
+--payload=tls_client_hello ^
+--lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=4 ^
+--new ^
+--name="List" ^
+--filter-tcp=80,443 ^
+--hostlist="%LISTS%list-general.txt" ^
+--hostlist="%LISTS%list-general-user.txt" ^
+--hostlist-domains=adguard.com,amazon.com,amazonaws.com,anydesk.my.site.com,awsapps.com,awsstatic.com,cloudflare-gateway.com,cloudflare.com,cloudflare.dev,cloudfront.net,cobalt.tools,essential.gg,forgecdn.net,github-api.arkoselabs.com,githubstatus.com,imagedelivery.net,itch.io,itch.zone,klipy.com,malw.link,mega.co.nz,minecraftforge.net,modrinth.com,neoforged.net,nexus-cdn.com,nexusmods.com,ntc.party,githubusercontent.com,prostovpn.org,quora.com,roskomsvoboda.org,sndcdn.com,soundcloud.cloud,soundcloud.com,speedtest.net,tampermonkey.net,tesera.io,totalcommander.ch,totallyacdn.com,uploads.ungrounded.net,whatsapp.com,whatsapp.net,whiskergalaxy.com,windscribe.com,windscribe.net,wireguard.com ^
+--import=h ^
+--payload=tls_client_hello ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=4 ^
+--lua-desync=multisplit:pos=1:seqovl=480:seqovl_pattern=stun2 ^
+--payload=http_req ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=4 ^
+--lua-desync=multisplit:pos=1:seqovl=480:seqovl_pattern=stun2 ^
+--new ^
+--name="IP Quic" ^
+--filter-udp=443 ^
+--ipset="%LISTS%ipset-all.txt" ^
+--import=i ^
+--payload=quic_initial ^
+--lua-desync=fake:blob=quic_google:repeats=11 ^
+--new ^
+--name="IP TLS" ^
+--filter-tcp=80,443,8443 ^
+--hostlist-exclude-domains=fonts.googleapis.com ^
+--ipset="%LISTS%ipset-all.txt" ^
+--import=i ^
+--payload=tls_client_hello ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=4 ^
+--lua-desync=multisplit:pos=1:seqovl=480:seqovl_pattern=stun2 ^
+--payload=http_req ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=4 ^
+--lua-desync=multisplit:pos=1:seqovl=480:seqovl_pattern=stun2 ^
+--new ^
+--name="Game Filter (TCP)" ^
+--filter-tcp=%GameFilterTCP% ^
+--ipset="%LISTS%ipset-all.txt" ^
+--import=i ^
+--payload=tls_client_hello ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=8 ^
+--lua-desync=multisplit:pos=1:seqovl=664:seqovl_pattern=tls_onetrust ^
+--payload=http_req ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=8 ^
+--lua-desync=multisplit:pos=1:seqovl=664:seqovl_pattern=tls_onetrust ^
+--payload=all ^
+--lua-desync=fake:blob=tls_onetrust:tcp_ts=-600000:repeats=8:payload=all ^
+--lua-desync=multisplit:pos=1:seqovl=664:seqovl_pattern=tls_onetrust ^
+--out-range=-n4 ^
+--new ^
+--name="Game Filter (UDP)" ^
+--filter-udp=%GameFilterUDP% ^
+--ipset="%LISTS%ipset-all.txt" ^
+--import=i ^
+--payload=all ^
+--lua-desync=fake:blob=quic_4pda:repeats=5:payload=all ^
+--lua-desync=fake:blob=ACTIVE_GAME:repeats=5:payload=all ^
+--out-range=-n4 ^
+--new

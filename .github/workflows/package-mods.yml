@@ -9,18 +9,101 @@ permissions:
   contents: write
 
 jobs:
-  package:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The allowlist of --lua-desync functions/modifiers and blob symbols is derived
+      # from the real zapret2 runtime at validation time, never from a copy inside this
+      # repo, so a runtime upgrade cannot silently drift from what the mods ship.
+      - name: Fetch zapret2 runtime reference (lua)
+        run: |
+          set -e
+          fetch_lua() {
+            repo="$1"; prefix="$2"; target="$3"
+            rm -rf "$target"
+            if ! git clone --depth 1 --filter=blob:none --sparse "https://github.com/${repo}.git" "$target" 2>/dev/null; then
+              return 1
+            fi
+            if ! (cd "$target" && git sparse-checkout set "$prefix" 2>/dev/null); then
+              return 1
+            fi
+            if [ -f "$target/$prefix/blobs.lua" ] && [ -f "$target/$prefix/zapret-antidpi.lua" ]; then
+              rm -rf runtime-ref
+              mkdir -p runtime-ref
+              mv "$target/$prefix" runtime-ref/lua
+              mkdir -p runtime-ref/bin runtime-ref/lists
+              rm -rf "$target"
+              return 0
+            fi
+            rm -rf "$target"
+            return 1
+          }
+          fetch_lua "peshk0v/Zapret-Zen" "zapret-discord-youtube/lua" zapret-zen-src || true
+          if [ ! -d runtime-ref/lua ]; then
+            mkdir -p tmp-flowseal
+            rm -rf tmp-flowseal
+            git clone --depth 1 --filter=blob:none --sparse https://github.com/Flowseal/zapret-discord-youtube.git tmp-flowseal
+            (cd tmp-flowseal && git sparse-checkout set lua lists)
+            if [ -f tmp-flowseal/lua/blobs.lua ] && [ -f tmp-flowseal/lua/zapret-antidpi.lua ]; then
+              mkdir -p runtime-ref
+              cp -r tmp-flowseal/lua runtime-ref/lua
+              if [ -d tmp-flowseal/lists ]; then cp -r tmp-flowseal/lists runtime-ref/lists; fi
+              mkdir -p runtime-ref/bin
+            fi
+          fi
+          if [ ! -f runtime-ref/lua/blobs.lua ] || [ ! -f runtime-ref/lua/zapret-antidpi.lua ]; then
+            echo "::error::could not fetch a zapret2 lua reference (blobs.lua / zapret-antidpi.lua)"
+            exit 1
+          fi
+          ls -la runtime-ref/lua
+
+      - name: Validate mods against the zapret2 contract
+        run: python scripts/validate_mods.py --root . --runtime runtime-ref
+
+      - name: Check every manifest is valid JSON
+        run: |
+          set -e
+          found=0
+          for manifest in */mod.json */zapret-hub-mod.json; do
+            [ -f "$manifest" ] || continue
+            python -m json.tool "$manifest" > /dev/null
+            echo "ok: $manifest"
+            found=$((found + 1))
+          done
+          echo "validated $found manifest(s)"
+
+      - name: Check no v1 runtime references remain
+        run: |
+          set -e
+          hits=$(grep -rInE '(^|[^[:alnum:]_.-])winws\.exe|--dpi-desync' --include='*.bat' . || true)
+          if [ -n "$hits" ]; then
+            echo "::error::v1 (winws.exe / --dpi-desync) references found:"
+            echo "$hits"
+            exit 1
+          fi
+          echo "no v1 references found"
+
+  package:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Package and release each mod
         run: |
           set -e
           for dir in */; do
             mod_name="${dir%/}"
-            if [[ ! -d "$mod_name" || "$mod_name" == .* || "$mod_name" == "node_modules" || "$mod_name" == "venv" ]]; then
+            if [[ ! -d "$mod_name" || "$mod_name" == .* || "$mod_name" == "node_modules" || "$mod_name" == "venv" || "$mod_name" == "scripts" ]]; then
               continue
             fi
             if [[ -z "$(find "$mod_name" -type f -print -quit)" ]]; then
@@ -35,23 +118,39 @@ jobs:
             if [[ -f "$mod_name/mod.json" ]]; then
               (cd "$mod_name" && zip -r "../${mod_name}_zen.zip" . -x "README.md" -x "zapret-hub-mod.json")
             fi
+
+            # Shizapret-Mod ships a README that is literally "." - gh release
+            # --notes-file rejects empty content and `set -e` would abort the loop.
+            notes_file=""
+            if [[ -f "$mod_name/README.md" ]]; then
+              if [[ "$(tr -d '[:space:].' < "$mod_name/README.md" | wc -c)" -gt 0 ]]; then
+                notes_file="$mod_name/README.md"
+              else
+                echo "README for $mod_name is empty, using generated notes"
+              fi
+            fi
+            if [[ -z "$notes_file" ]]; then
+              notes_file="$(mktemp)"
+              {
+                echo "Artefacts for mod \`$mod_name\` (zapret2 / winws2.exe)."
+                echo
+                echo "- \`$mod_name.zip\` - Zapret-Discord-Youtube (v2)"
+                echo "- \`${mod_name}_hub.zip\` - Zapret-Hub-Continuation"
+                echo "- \`${mod_name}_zen.zip\` - Zapret-Zen"
+              } > "$notes_file"
+            fi
+
             if gh release view "$mod_name" >/dev/null 2>&1; then
               echo "Release $mod_name already exists, will update asset"
+              gh release edit "$mod_name" --notes-file "$notes_file" || \
+                echo "::warning::could not update release notes for $mod_name"
             else
               echo "Creating new release $mod_name"
-              notes=""
-              if [[ -f "$mod_name/README.md" ]]; then
-                notes=$(cat "$mod_name/README.md")
-              else
-                notes="$mod_name"
-              fi
               gh release create "$mod_name" \
                 --title "$mod_name" \
-                --notes "$notes"
+                --notes-file "$notes_file"
             fi
-            if [[ -f "$mod_name/README.md" ]]; then
-              gh release edit "$mod_name" --notes-file "$mod_name/README.md"
-            fi
+
             assets=("$mod_name.zip")
             if [[ -f "${mod_name}_hub.zip" ]]; then
               assets+=("${mod_name}_hub.zip")
