@@ -1,26 +1,30 @@
 # Minecraft Fix
 
-Модификация, позволяющая обходить блокировки сервисов и игровых серверов, связанных с Minecraft.
+Модификация для обхода замедлений и блокировок Minecraft, Hypixel и связанных сервисов.
 
 ## Что исправляет
 
-- Доступ к серверам Minecraft Java и Bedrock Edition
+- Подключение к серверам Minecraft Java Edition (включая Hypixel, TCP 25565)
+- Доступ к серверам Minecraft Bedrock Edition
 - Доступ к платформам Modrinth, CurseForge, Forge, NeoForged, PrismLauncher и другим Minecraft-связанным ресурсам
-- Поддержка Game Filter для дополнительных игровых портов
+- Поддержку Game Filter для дополнительных игровых портов
 - Работу модов Essential и e4mc (автор фикса [kinlay0](https://github.com/kinlay0), взято из [discussions](https://github.com/Flowseal/zapret-discord-youtube/discussions/5585))
+
+Встроенный сервис **Minecraft** в Zapret Zen включать не нужно: мод уже содержит нужные домены и правила для порта 25565. Если сервис Minecraft включён одновременно с модом, выключите сервис — оставьте только мод.
 
 ## Варианты запуска
 
 | Файл | Описание |
 |------|----------|
-| `Servers.bat` | Основной скрипт. Использует стратегию `multisplit` для Minecraft и Discord, `fake` для QUIC и голосовых. Поддерживает пользовательские списки. |
-| `Servers (ALT).bat` | Альтернатива с комбинированной стратегией `fake+multisplit` и поддержкой пользовательских списков. |
-| `Servers (ALT 2).bat` | Стратегия `hostfakesplit` для основных протоколов. Поддерживает пользовательские списки. |
-| `Servers (ALT 3).bat` | Гибридная стратегия `fake+multisplit` для TCP и `fake` для UDP. Поддерживает пользовательские списки. |
-| `Servers (ALT 4).bat` | Упрощённая стратегия `fake` для всех протоколов с минимальным количеством повторов. Поддерживает пользовательские списки. |
-| `Servers (ALT 5).bat` | Стратегия `fake+multidisorder` с автоматической модификацией TLS. Поддерживает пользовательские списки. |
-| `Servers (ALT 6).bat` | Комбинированная стратегия `fake+multisplit` с автоопределением TTL. Без пользовательских списков. |
-| `Servers (ALT 7).bat` | Минимальный скрипт — обрабатывает только Minecraft (TCP/UDP 25565). |
+| `Minecraft.bat` | Основная стратегия: `multisplit` с `tls_4pda`, `payload=all`, `out-range=-n4` (актуальная схема для zapret2), плюс Fake для QUIC/UDP. Поддерживает пользовательские списки. |
+| `Minecraft (ALT).bat` | `fake+multisplit` с `tls_clienthello_max_ru` (`seqovl=654`), `payload=all` и пользовательскими списками. |
+| `Minecraft (ALT 2).bat` | `hostfakesplit` для доменных профилей и `multisplit` `tls_4pda` для Minecraft. |
+| `Minecraft (ALT 3).bat` | `fake+multisplit` с `tls_clienthello_max_ru` (`seqovl=664`), включая Minecraft. |
+| `Minecraft (ALT 4).bat` | Упрощённый `fake` с blob `stun` для неизвестного payload Minecraft-рукопожатия. |
+| `Minecraft (ALT 5).bat` | `fake+multisplit` с `tls_clienthello_www_google_com` и модификацией TLS для Minecraft. |
+| `Minecraft (ALT 6).bat` | Вариант без пользовательских списков; для Minecraft — `multisplit` `tls_4pda` с `payload=all`. |
+| `Minecraft (ALT 7).bat` | Минимальный скрипт: только Minecraft на TCP 25565, стратегия `multisplit` `tls_4pda` с `payload=all`. |
+| `Minecraft (ALT 8).bat` | Смешанный `fake+multisplit` вариант с отдельным профилем Minecraft на TCP 25565 и IPv4/IPv6 L3-фильтром. |
 
 ## Структура файлов
 
@@ -33,14 +37,15 @@ Minecraft-Fix/
 │   └── list-exclude-user.txt   — Исключения (Microsoft, Xbox, minecraft.net)
 ├── utils/
 │   └── game_filter.enabled     — Конфигурация игрового фильтра
-├── Servers.bat                 — Основной скрипт
-├── Servers (ALT).bat           — Альтернатива 1
-├── Servers (ALT 2).bat         — Альтернатива 2
-├── Servers (ALT 3).bat         — Альтернатива 3
-├── Servers (ALT 4).bat         — Альтернатива 4
-├── Servers (ALT 5).bat         — Альтернатива 5
-├── Servers (ALT 6).bat         — Альтернатива 6
-└── Servers (ALT 7).bat         — Альтернатива 7
+├── Minecraft.bat               — Основной скрипт
+├── Minecraft (ALT).bat         — Альтернатива 1
+├── Minecraft (ALT 2).bat       — Альтернатива 2
+├── Minecraft (ALT 3).bat       — Альтернатива 3
+├── Minecraft (ALT 4).bat       — Альтернатива 4
+├── Minecraft (ALT 5).bat       — Альтернатива 5
+├── Minecraft (ALT 6).bat       — Альтернатива 6
+├── Minecraft (ALT 7).bat       — Альтернатива 7
+└── Minecraft (ALT 8).bat       — Альтернатива 8
 ```
 
 ## Используемые DPI-стратегии
