@@ -17,3 +17,10 @@
 * **Справочники & Инструменты**: `5e.tools` (и зеркала), `d20srd`, `Wikidot 5e`, `Kobold Plus`, `Inkarnate`, `Dungeon Scrawl`, `Donjon` и др.
 
 ---
+
+## Обновление 1.1.0
+
+- Добавлены домены `cdn.roll20.net` и `media.roll20.net`.
+- Расширены цели проверки (`app.roll20.net`, `app.owlbear.rodeo`).
+- Мод использует `ipset_mode: none` и `game_mode: disabled` — обрабатываются только доменные списки.
+- Проверена совместимость с `zapret2` (Flowseal 2.0.0).

@@ -9,6 +9,12 @@
 - Доступ к платформам Modrinth, CurseForge, Forge, NeoForged, PrismLauncher и другим Minecraft-связанным ресурсам
 - Поддержку Game Filter для дополнительных игровых портов
 - Работу модов Essential и e4mc (автор фикса [kinlay0](https://github.com/kinlay0), взято из [discussions](https://github.com/Flowseal/zapret-discord-youtube/discussions/5585))
+- Актуальные стратегии Minecraft/Hypixel из [обсуждения #6453](https://github.com/Flowseal/zapret-discord-youtube/discussions/6453)
+
+## Обновление 2.2.1
+
+- Синхронизированы документация и каталог модов после обновления набора модов под Flowseal 2.0.0.
+- Стратегии `Minecraft.bat` и ALT1–ALT8 из версии 2.2.0 оставлены без изменений.
 
 Встроенный сервис **Minecraft** в Zapret Zen включать не нужно: мод уже содержит нужные домены и правила для порта 25565. Если сервис Minecraft включён одновременно с модом, выключите сервис — оставьте только мод.
 
